@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>泰勒展开可视化</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>泰勒展开可视化</h1>
+            <p class="subtitle">探索泰勒级数如何逼近初等函数</p>
+        </header>
+        
+        <main>
+            <section class="controls">
+                <div class="control-group">
+                    <label for="functionInput">初等函数：</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="functionInput" placeholder="例如: sin(x), e^x, x^2 + 1" value="sin(x)">
+                        <div class="preset-functions">
+                            <span class="preset-btn" data-func="sin(x)">sin(x)</span>
+                            <span class="preset-btn" data-func="cos(x)">cos(x)</span>
+                            <span class="preset-btn" data-func="e^x">e^x</span>
+                            <span class="preset-btn" data-func="ln(1+x)">ln(1+x)</span>
+                            <span class="preset-btn" data-func="1/(1-x)">1/(1-x)</span>
+                            <span class="preset-btn" data-func="x^2 + 1">x² + 1</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <label for="expandPoint">展开点 (x₀):</label>
+                        <input type="number" id="expandPoint" value="0" step="0.1">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="order">展开阶数:</label>
+                        <input type="range" id="order" min="0" max="20" value="3">
+                        <span class="order-value">3</span>
+                    </div>
+                </div>
+                
+                <div class="control-row">
+                    <div class="control-group">
+                        <label for="xMin">X 最小值:</label>
+                        <input type="number" id="xMin" value="-5" step="0.5">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="xMax">X 最大值:</label>
+                        <input type="number" id="xMax" value="5" step="0.5">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="yMin">Y 最小值:</label>
+                        <input type="number" id="yMin" value="-3" step="0.5">
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="yMax">Y 最大值:</label>
+                        <input type="number" id="yMax" value="3" step="0.5">
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button id="updateBtn" class="primary-btn">更新图像</button>
+                    <button id="animateBtn" class="secondary-btn">动画演示</button>
+                    <button id="resetBtn" class="secondary-btn">重置</button>
+                </div>
+            </section>
+            
+            <section class="graph-container">
+                <canvas id="graphCanvas"></canvas>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #3498db;"></span>
+                        <span>原函数</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #e74c3c;"></span>
+                        <span>泰勒展开</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color" style="background-color: #2ecc71;"></span>
+                        <span>展开点</span>
+                    </div>
+                </div>
+            </section>
+            
+            <section class="info-section">
+                <div class="info-card">
+                    <h3>泰勒展开公式</h3>
+                    <div class="formula" id="taylorFormula">
+                        f(x) ≈ f(x₀) + f'(x₀)(x-x₀) + f''(x₀)(x-x₀)²/2! + ...
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <h3>误差信息</h3>
+                    <div class="error-info" id="errorInfo">
+                        <p>最大误差: <span id="maxError">--</span></p>
+                        <p>平均误差: <span id="avgError">--</span></p>
+                    </div>
+                </div>
+                
+                <div class="info-card">
+                    <h3>使用说明</h3>
+                    <ul class="usage-tips">
+                        <li>支持的初等函数: sin, cos, tan, e^x, ln, sqrt, abs, pow等</li>
+                        <li>泰勒展开阶数范围: 0-20 阶</li>
+                        <li>调整展开点观察不同位置的逼近效果</li>
+                        <li>点击"动画演示"观察阶数增加时的逼近过程</li>
+                    </ul>
+                </div>
+            </section>
+        </main>
+        
+        <footer>
+            <p>泰勒展开可视化工具 | 基于数学级数的函数逼近演示</p>
+        </footer>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/mathjs@11.9.1/lib/browser/math.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
