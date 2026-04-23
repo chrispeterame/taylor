@@ -470,7 +470,7 @@ class TaylorSeriesVisualizer {
                 const factor = Math.pow(ratio, p);
                 
                 if (factor !== 1) {
-                    const extrapolated = (factor * r2 - r1) / (factor - 1);
+                    const extrapolated = (factor * r1 - r2) / (factor - 1);
                     if (isFinite(extrapolated)) {
                         return extrapolated;
                     }
