@@ -153,6 +153,156 @@ class TaylorSeriesVisualizer {
         return result;
     }
     
+    recognizeFunction(funcStr) {
+        const normalized = funcStr.trim().toLowerCase().replace(/\s+/g, '');
+        
+        if (/^e\^x$/.test(normalized) || /^exp\(x\)$/.test(normalized) || /^math\.exp\(x\)$/.test(normalized)) {
+            return 'exp';
+        }
+        
+        if (/^2\^x$/.test(normalized) || /^math\.pow\(2,x\)$/.test(normalized)) {
+            return 'pow2';
+        }
+        
+        if (/^a\^x$/.test(normalized)) {
+            return 'powA';
+        }
+        
+        if (/^sin\(x\)$/.test(normalized) || /^math\.sin\(x\)$/.test(normalized)) {
+            return 'sin';
+        }
+        
+        if (/^cos\(x\)$/.test(normalized) || /^math\.cos\(x\)$/.test(normalized)) {
+            return 'cos';
+        }
+        
+        if (/^ln\(1\+x\)$/.test(normalized) || /^math\.log\(1\+x\)$/.test(normalized)) {
+            return 'ln1plusx';
+        }
+        
+        if (/^ln\(x\)$/.test(normalized) || /^math\.log\(x\)$/.test(normalized)) {
+            return 'lnx';
+        }
+        
+        if (/^1\/\(1-x\)$/.test(normalized)) {
+            return 'geometric';
+        }
+        
+        if (/^1\/\(1\+x\)$/.test(normalized)) {
+            return 'geometricAlt';
+        }
+        
+        if (/^x\^2$/.test(normalized) || /^x\*\*2$/.test(normalized)) {
+            return 'x2';
+        }
+        
+        if (/^x\^3$/.test(normalized) || /^x\*\*3$/.test(normalized)) {
+            return 'x3';
+        }
+        
+        return null;
+    }
+    
+    computeAnalyticalDerivatives(funcType, x0, maxOrder) {
+        const derivatives = [];
+        
+        for (let n = 0; n <= maxOrder; n++) {
+            let derivative;
+            
+            switch (funcType) {
+                case 'exp':
+                    derivative = Math.exp(x0);
+                    break;
+                    
+                case 'pow2':
+                    derivative = Math.pow(Math.log(2), n) * Math.pow(2, x0);
+                    break;
+                    
+                case 'sin':
+                    derivative = Math.sin(x0 + n * Math.PI / 2);
+                    break;
+                    
+                case 'cos':
+                    derivative = Math.cos(x0 + n * Math.PI / 2);
+                    break;
+                    
+                case 'ln1plusx':
+                    if (n === 0) {
+                        derivative = Math.log(1 + x0);
+                    } else {
+                        const sign = (n % 2 === 0) ? -1 : 1;
+                        let factorial = 1;
+                        for (let i = 1; i < n; i++) {
+                            factorial *= i;
+                        }
+                        derivative = sign * factorial / Math.pow(1 + x0, n);
+                    }
+                    break;
+                    
+                case 'lnx':
+                    if (n === 0) {
+                        derivative = Math.log(x0);
+                    } else {
+                        const sign = (n % 2 === 0) ? -1 : 1;
+                        let factorial = 1;
+                        for (let i = 1; i < n; i++) {
+                            factorial *= i;
+                        }
+                        derivative = sign * factorial / Math.pow(x0, n);
+                    }
+                    break;
+                    
+                case 'geometric':
+                    if (n === 0) {
+                        derivative = 1 / (1 - x0);
+                    } else {
+                        let factorial = 1;
+                        for (let i = 1; i <= n; i++) {
+                            factorial *= i;
+                        }
+                        derivative = factorial / Math.pow(1 - x0, n + 1);
+                    }
+                    break;
+                    
+                case 'geometricAlt':
+                    if (n === 0) {
+                        derivative = 1 / (1 + x0);
+                    } else {
+                        const sign = (n % 2 === 0) ? 1 : -1;
+                        let factorial = 1;
+                        for (let i = 1; i <= n; i++) {
+                            factorial *= i;
+                        }
+                        derivative = sign * factorial / Math.pow(1 + x0, n + 1);
+                    }
+                    break;
+                    
+                case 'x2':
+                    if (n === 0) derivative = x0 * x0;
+                    else if (n === 1) derivative = 2 * x0;
+                    else if (n === 2) derivative = 2;
+                    else derivative = 0;
+                    break;
+                    
+                case 'x3':
+                    if (n === 0) derivative = x0 * x0 * x0;
+                    else if (n === 1) derivative = 3 * x0 * x0;
+                    else if (n === 2) derivative = 6 * x0;
+                    else if (n === 3) derivative = 6;
+                    else derivative = 0;
+                    break;
+                    
+                default:
+                    return null;
+            }
+            
+            derivatives.push(derivative);
+        }
+        
+        console.log('解析导数:', derivatives);
+        return derivatives;
+    }
+    
     getCentralDifferenceCoefficients(n) {
         const coefficients = {
             0: [[1], 1],
@@ -166,15 +316,15 @@ class TaylorSeriesVisualizer {
             8: [[1, -8, 28, -56, 70, -56, 28, -8, 1], 1],
             9: [[-1, 8, -28, 56, -70, 0, 70, -56, 28, -8, 1], 2],
             10: [[1, -10, 45, -120, 210, -252, 210, -120, 45, -10, 1], 1],
-            11: [[-1, 10, -45, 101, -140, 126, 0, -126, 140, -101, 45, -10, 1], 2],
+            11: [[-1, 10, -45, 120, -210, 252, 0, -252, 210, -120, 45, -10, 1], 2],
             12: [[1, -12, 66, -220, 495, -792, 924, -792, 495, -220, 66, -12, 1], 1],
-            13: [[-1, 12, -66, 220, -495, 791, -924, 0, 924, -791, 495, -220, 66, -12, 1], 2],
+            13: [[-1, 12, -66, 220, -495, 792, -924, 0, 924, -792, 495, -220, 66, -12, 1], 2],
             14: [[1, -14, 91, -364, 1001, -2002, 3003, -3432, 3003, -2002, 1001, -364, 91, -14, 1], 1],
-            15: [[-1, 14, -91, 364, -1001, 2001, -3003, 3431, 0, -3431, 3003, -2001, 1001, -364, 91, -14, 1], 2],
+            15: [[-1, 14, -91, 364, -1001, 2002, -3003, 3432, 0, -3432, 3003, -2002, 1001, -364, 91, -14, 1], 2],
             16: [[1, -16, 120, -560, 1820, -4368, 8008, -11440, 12870, -11440, 8008, -4368, 1820, -560, 120, -16, 1], 1],
-            17: [[-1, 16, -120, 560, -1820, 4367, -8008, 11439, -12870, 0, 12870, -11439, 8008, -4367, 1820, -560, 120, -16, 1], 2],
+            17: [[-1, 16, -120, 560, -1820, 4368, -8008, 11440, -12870, 0, 12870, -11440, 8008, -4368, 1820, -560, 120, -16, 1], 2],
             18: [[1, -18, 153, -816, 3060, -8568, 18564, -31824, 43758, -48620, 43758, -31824, 18564, -8568, 3060, -816, 153, -18, 1], 1],
-            19: [[-1, 18, -153, 816, -3060, 8567, -18564, 31823, -43758, 48619, 0, -48619, 43758, -31823, 18564, -8567, 3060, -816, 153, -18, 1], 2],
+            19: [[-1, 18, -153, 816, -3060, 8568, -18564, 31824, -43758, 48620, 0, -48620, 43758, -31824, 18564, -8568, 3060, -816, 153, -18, 1], 2],
             20: [[1, -20, 190, -1140, 4845, -15504, 38760, -77520, 125970, -167960, 184756, -167960, 125970, -77520, 38760, -15504, 4845, -1140, 190, -20, 1], 1]
         };
         
@@ -322,7 +472,19 @@ class TaylorSeriesVisualizer {
         return validResults[validResults.length - 1];
     }
     
-    precomputeDerivatives(func, x0, maxOrder) {
+    precomputeDerivatives(func, x0, maxOrder, funcStr) {
+        const funcType = this.recognizeFunction(funcStr);
+        
+        if (funcType) {
+            console.log(`识别到函数类型: ${funcType}，使用解析导数`);
+            const analyticalDerivatives = this.computeAnalyticalDerivatives(funcType, x0, maxOrder);
+            if (analyticalDerivatives) {
+                return analyticalDerivatives;
+            }
+        }
+        
+        console.log('未识别到常见函数，使用数值导数');
+        
         const derivatives = [];
         
         for (let n = 0; n <= maxOrder; n++) {
@@ -415,7 +577,7 @@ class TaylorSeriesVisualizer {
         }
         
         console.log(`计算函数: ${funcStr}, 展开点: ${x0}, 阶数: ${order}`);
-        const derivatives = this.precomputeDerivatives(func, x0, order);
+        const derivatives = this.precomputeDerivatives(func, x0, order, funcStr);
         
         const points = [];
         const numPoints = 500;
