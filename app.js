@@ -71,53 +71,86 @@ class TaylorSeriesVisualizer {
         try {
             let expression = funcStr.trim();
             
-            expression = expression
-                .replace(/\^/g, '**')
-                .replace(/pi/gi, 'Math.PI');
+            console.log('原始输入:', expression);
             
-            expression = expression.replace(/sin\s*\(/gi, 'Math.sin(');
-            expression = expression.replace(/cos\s*\(/gi, 'Math.cos(');
-            expression = expression.replace(/tan\s*\(/gi, 'Math.tan(');
-            expression = expression.replace(/asin\s*\(/gi, 'Math.asin(');
-            expression = expression.replace(/acos\s*\(/gi, 'Math.acos(');
-            expression = expression.replace(/atan\s*\(/gi, 'Math.atan(');
-            expression = expression.replace(/ln\s*\(/gi, 'Math.log(');
-            expression = expression.replace(/log\s*\(/gi, 'Math.log10(');
-            expression = expression.replace(/sqrt\s*\(/gi, 'Math.sqrt(');
-            expression = expression.replace(/abs\s*\(/gi, 'Math.abs(');
-            expression = expression.replace(/exp\s*\(/gi, 'Math.exp(');
+            expression = this.convertFullWidthToHalfWidth(expression);
+            console.log('全角转半角后:', expression);
             
-            expression = expression.replace(/e\*\*/g, 'Math.exp(');
+            expression = expression.replace(/pi/gi, 'Math.PI');
             
-            expression = expression.replace(/\bsin\b(?!\s*\()/gi, 'Math.sin(x)');
-            expression = expression.replace(/\bcos\b(?!\s*\()/gi, 'Math.cos(x)');
-            expression = expression.replace(/\btan\b(?!\s*\()/gi, 'Math.tan(x)');
-            expression = expression.replace(/\bln\b(?!\s*\()/gi, 'Math.log(x)');
-            expression = expression.replace(/\bsqrt\b(?!\s*\()/gi, 'Math.sqrt(x)');
-            expression = expression.replace(/\bexp\b(?!\s*\()/gi, 'Math.exp(x)');
+            expression = this.processExponential(expression);
+            console.log('处理e^后:', expression);
             
-            const mathExpMatch = expression.match(/Math\.exp\(\(/);
-            if (mathExpMatch) {
-                const startIndex = mathExpMatch.index;
-                let openParens = 0;
-                for (let i = startIndex; i < expression.length; i++) {
-                    if (expression[i] === '(') openParens++;
-                    else if (expression[i] === ')') {
-                        openParens--;
-                        if (openParens === 1) {
-                            expression = expression.slice(0, i) + expression.slice(i + 1);
-                            break;
-                        }
-                    }
-                }
-            }
+            expression = expression.replace(/\^/g, '**');
+            console.log('替换^为**后:', expression);
             
-            console.log('解析后的表达式:', expression);
+            expression = expression.replace(/(?<!Math\.)sin\s*\(/gi, 'Math.sin(');
+            expression = expression.replace(/(?<!Math\.)cos\s*\(/gi, 'Math.cos(');
+            expression = expression.replace(/(?<!Math\.)tan\s*\(/gi, 'Math.tan(');
+            expression = expression.replace(/(?<!Math\.)asin\s*\(/gi, 'Math.asin(');
+            expression = expression.replace(/(?<!Math\.)acos\s*\(/gi, 'Math.acos(');
+            expression = expression.replace(/(?<!Math\.)atan\s*\(/gi, 'Math.atan(');
+            expression = expression.replace(/(?<!Math\.)ln\s*\(/gi, 'Math.log(');
+            expression = expression.replace(/(?<!Math\.)log\s*\(/gi, 'Math.log10(');
+            expression = expression.replace(/(?<!Math\.)sqrt\s*\(/gi, 'Math.sqrt(');
+            expression = expression.replace(/(?<!Math\.)abs\s*\(/gi, 'Math.abs(');
+            expression = expression.replace(/(?<!Math\.)exp\s*\(/gi, 'Math.exp(');
+            
+            expression = expression.replace(/(?<!Math\.)\bsin\b(?!\s*\()/gi, 'Math.sin(x)');
+            expression = expression.replace(/(?<!Math\.)\bcos\b(?!\s*\()/gi, 'Math.cos(x)');
+            expression = expression.replace(/(?<!Math\.)\btan\b(?!\s*\()/gi, 'Math.tan(x)');
+            expression = expression.replace(/(?<!Math\.)\bln\b(?!\s*\()/gi, 'Math.log(x)');
+            expression = expression.replace(/(?<!Math\.)\bsqrt\b(?!\s*\()/gi, 'Math.sqrt(x)');
+            expression = expression.replace(/(?<!Math\.)\bexp\b(?!\s*\()/gi, 'Math.exp(x)');
+            
+            console.log('最终解析后的表达式:', expression);
+            
             return new Function('x', `return ${expression};`);
         } catch (error) {
             console.error('函数解析错误:', error);
             return null;
         }
+    }
+    
+    convertFullWidthToHalfWidth(str) {
+        return str.replace(/[\uff01-\uff5e]/g, function(ch) {
+            return String.fromCharCode(ch.charCodeAt(0) - 0xfee0);
+        }).replace(/\u3000/g, ' ')
+          .replace(/（/g, '(')
+          .replace(/）/g, ')')
+          .replace(/［/g, '[')
+          .replace(/］/g, ']')
+          .replace(/｛/g, '{')
+          .replace(/｝/g, '}')
+          .replace(/＋/g, '+')
+          .replace(/－/g, '-')
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/＝/g, '=')
+          .replace(/＾/g, '^')
+          .replace(/，/g, ',')
+          .replace(/．/g, '.');
+    }
+    
+    processExponential(str) {
+        let result = str;
+        
+        result = result.replace(/(^|[^a-zA-Z0-9])e\^([a-zA-Z0-9_]+(\s*[+\-*/^]\s*[a-zA-Z0-9_]+)*)/gi, 
+            function(match, prefix, exponent) {
+                return (prefix || '') + 'Math.exp(' + exponent + ')';
+            });
+        
+        result = result.replace(/(^|[^a-zA-Z0-9])e\^\(/gi, 
+            function(match, prefix) {
+                return (prefix || '') + 'Math.exp(';
+            });
+        
+        result = result.replace(/(^|[^a-zA-Z0-9])e\^/gi, 
+            function(match, prefix) {
+                return (prefix || '') + 'Math.exp(x)';
+            });
+        
+        return result;
     }
     
     getCentralDifferenceCoefficients(n) {
