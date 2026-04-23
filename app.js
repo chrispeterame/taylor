@@ -137,17 +137,17 @@ class TaylorSeriesVisualizer {
         
         result = result.replace(/(^|[^a-zA-Z0-9])e\^([a-zA-Z0-9_]+(\s*[+\-*/^]\s*[a-zA-Z0-9_]+)*)/gi, 
             function(match, prefix, exponent) {
-                return (prefix || '') + 'Math.exp(' + exponent + ')';
+                return (prefix || '') + 'Math.E**(' + exponent + ')';
             });
         
         result = result.replace(/(^|[^a-zA-Z0-9])e\^\(/gi, 
             function(match, prefix) {
-                return (prefix || '') + 'Math.exp(';
+                return (prefix || '') + 'Math.E**(';
             });
         
         result = result.replace(/(^|[^a-zA-Z0-9])e\^/gi, 
             function(match, prefix) {
-                return (prefix || '') + 'Math.exp(x)';
+                return (prefix || '') + 'Math.E**x';
             });
         
         return result;
