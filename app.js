@@ -135,71 +135,80 @@ class TaylorSeriesVisualizer {
     processExponential(str) {
         let result = str;
         
-        result = result.replace(/(^|[^a-zA-Z0-9])e\^([a-zA-Z0-9_]+(\s*[+\-*/^]\s*[a-zA-Z0-9_]+)*)/gi, 
-            function(match, prefix, exponent) {
-                return (prefix || '') + 'Math.E**(' + exponent + ')';
-            });
-        
         result = result.replace(/(^|[^a-zA-Z0-9])e\^\(/gi, 
             function(match, prefix) {
                 return (prefix || '') + 'Math.E**(';
             });
         
-        result = result.replace(/(^|[^a-zA-Z0-9])e\^/gi, 
-            function(match, prefix) {
-                return (prefix || '') + 'Math.E**x';
+        result = result.replace(/(^|[^a-zA-Z0-9])e\^x($|[^a-zA-Z0-9(])/gi, 
+            function(match, prefix, suffix) {
+                return (prefix || '') + 'Math.E**x' + (suffix || '');
+            });
+        
+        result = result.replace(/(^|[^a-zA-Z0-9])e\^([a-zA-Z0-9_]+)/gi, 
+            function(match, prefix, exponent) {
+                return (prefix || '') + 'Math.E**(' + exponent + ')';
             });
         
         return result;
     }
     
     recognizeFunction(funcStr) {
-        const normalized = funcStr.trim().toLowerCase().replace(/\s+/g, '');
+        let normalized = funcStr.trim();
+        normalized = this.convertFullWidthToHalfWidth(normalized);
+        normalized = normalized.toLowerCase().replace(/\s+/g, '');
         
-        if (/^e\^x$/.test(normalized) || /^exp\(x\)$/.test(normalized) || /^math\.exp\(x\)$/.test(normalized)) {
-            return 'exp';
+        console.log('识别函数，原始:', funcStr, '归一化:', normalized);
+        
+        if (normalized.includes('e^x') || normalized.includes('exp(x)') || normalized.includes('math.exp(x)') || normalized.includes('math.e**x')) {
+            if (normalized === 'e^x' || normalized === 'exp(x)' || normalized === 'math.exp(x)' || normalized === 'math.e**x') {
+                console.log('识别到: exp');
+                return 'exp';
+            }
         }
         
-        if (/^2\^x$/.test(normalized) || /^math\.pow\(2,x\)$/.test(normalized)) {
+        if (normalized === '2^x' || normalized === 'math.pow(2,x)' || normalized === '2**x') {
+            console.log('识别到: pow2');
             return 'pow2';
         }
         
-        if (/^a\^x$/.test(normalized)) {
+        if (normalized === 'a^x') {
             return 'powA';
         }
         
-        if (/^sin\(x\)$/.test(normalized) || /^math\.sin\(x\)$/.test(normalized)) {
+        if (normalized === 'sin(x)' || normalized === 'math.sin(x)') {
             return 'sin';
         }
         
-        if (/^cos\(x\)$/.test(normalized) || /^math\.cos\(x\)$/.test(normalized)) {
+        if (normalized === 'cos(x)' || normalized === 'math.cos(x)') {
             return 'cos';
         }
         
-        if (/^ln\(1\+x\)$/.test(normalized) || /^math\.log\(1\+x\)$/.test(normalized)) {
+        if (normalized === 'ln(1+x)' || normalized === 'math.log(1+x)') {
             return 'ln1plusx';
         }
         
-        if (/^ln\(x\)$/.test(normalized) || /^math\.log\(x\)$/.test(normalized)) {
+        if (normalized === 'ln(x)' || normalized === 'math.log(x)') {
             return 'lnx';
         }
         
-        if (/^1\/\(1-x\)$/.test(normalized)) {
+        if (normalized === '1/(1-x)') {
             return 'geometric';
         }
         
-        if (/^1\/\(1\+x\)$/.test(normalized)) {
+        if (normalized === '1/(1+x)') {
             return 'geometricAlt';
         }
         
-        if (/^x\^2$/.test(normalized) || /^x\*\*2$/.test(normalized)) {
+        if (normalized === 'x^2' || normalized === 'x**2') {
             return 'x2';
         }
         
-        if (/^x\^3$/.test(normalized) || /^x\*\*3$/.test(normalized)) {
+        if (normalized === 'x^3' || normalized === 'x**3') {
             return 'x3';
         }
         
+        console.log('未识别到函数类型，normalized:', normalized);
         return null;
     }
     
