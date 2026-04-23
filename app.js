@@ -69,21 +69,32 @@ class TaylorSeriesVisualizer {
     
     parseFunction(funcStr) {
         try {
-            let expression = funcStr
+            let expression = funcStr.trim();
+            
+            expression = expression
                 .replace(/\^/g, '**')
-                .replace(/e\*\*/g, 'Math.exp(')
-                .replace(/pi/gi, 'Math.PI')
-                .replace(/sin\(/g, 'Math.sin(')
-                .replace(/cos\(/g, 'Math.cos(')
-                .replace(/tan\(/g, 'Math.tan(')
-                .replace(/asin\(/g, 'Math.asin(')
-                .replace(/acos\(/g, 'Math.acos(')
-                .replace(/atan\(/g, 'Math.atan(')
-                .replace(/ln\(/g, 'Math.log(')
-                .replace(/log\(/g, 'Math.log10(')
-                .replace(/sqrt\(/g, 'Math.sqrt(')
-                .replace(/abs\(/g, 'Math.abs(')
-                .replace(/exp\(/g, 'Math.exp(');
+                .replace(/pi/gi, 'Math.PI');
+            
+            expression = expression.replace(/sin\s*\(/gi, 'Math.sin(');
+            expression = expression.replace(/cos\s*\(/gi, 'Math.cos(');
+            expression = expression.replace(/tan\s*\(/gi, 'Math.tan(');
+            expression = expression.replace(/asin\s*\(/gi, 'Math.asin(');
+            expression = expression.replace(/acos\s*\(/gi, 'Math.acos(');
+            expression = expression.replace(/atan\s*\(/gi, 'Math.atan(');
+            expression = expression.replace(/ln\s*\(/gi, 'Math.log(');
+            expression = expression.replace(/log\s*\(/gi, 'Math.log10(');
+            expression = expression.replace(/sqrt\s*\(/gi, 'Math.sqrt(');
+            expression = expression.replace(/abs\s*\(/gi, 'Math.abs(');
+            expression = expression.replace(/exp\s*\(/gi, 'Math.exp(');
+            
+            expression = expression.replace(/e\*\*/g, 'Math.exp(');
+            
+            expression = expression.replace(/\bsin\b(?!\s*\()/gi, 'Math.sin(x)');
+            expression = expression.replace(/\bcos\b(?!\s*\()/gi, 'Math.cos(x)');
+            expression = expression.replace(/\btan\b(?!\s*\()/gi, 'Math.tan(x)');
+            expression = expression.replace(/\bln\b(?!\s*\()/gi, 'Math.log(x)');
+            expression = expression.replace(/\bsqrt\b(?!\s*\()/gi, 'Math.sqrt(x)');
+            expression = expression.replace(/\bexp\b(?!\s*\()/gi, 'Math.exp(x)');
             
             const mathExpMatch = expression.match(/Math\.exp\(\(/);
             if (mathExpMatch) {
@@ -101,6 +112,7 @@ class TaylorSeriesVisualizer {
                 }
             }
             
+            console.log('解析后的表达式:', expression);
             return new Function('x', `return ${expression};`);
         } catch (error) {
             console.error('函数解析错误:', error);
@@ -108,23 +120,62 @@ class TaylorSeriesVisualizer {
         }
     }
     
-    computeNumericalDerivative(func, x, n, h = 1e-5) {
-        if (n === 0) return func(x);
+    getCentralDifferenceCoefficients(n) {
+        const coefficients = {
+            0: [[1], 1],
+            1: [[-1, 0, 1], 2],
+            2: [[1, -2, 1], 1],
+            3: [[-1, 2, 0, -2, 1], 2],
+            4: [[1, -4, 6, -4, 1], 1],
+            5: [[-1, 4, -5, 0, 5, -4, 1], 2],
+            6: [[1, -6, 15, -20, 15, -6, 1], 1],
+            7: [[-1, 6, -14, 14, 0, -14, 14, -6, 1], 2],
+            8: [[1, -8, 28, -56, 70, -56, 28, -8, 1], 1],
+            9: [[-1, 8, -28, 56, -70, 0, 70, -56, 28, -8, 1], 2],
+            10: [[1, -10, 45, -120, 210, -252, 210, -120, 45, -10, 1], 1],
+            11: [[-1, 10, -45, 101, -140, 126, 0, -126, 140, -101, 45, -10, 1], 2],
+            12: [[1, -12, 66, -220, 495, -792, 924, -792, 495, -220, 66, -12, 1], 1],
+            13: [[-1, 12, -66, 220, -495, 791, -924, 0, 924, -791, 495, -220, 66, -12, 1], 2],
+            14: [[1, -14, 91, -364, 1001, -2002, 3003, -3432, 3003, -2002, 1001, -364, 91, -14, 1], 1],
+            15: [[-1, 14, -91, 364, -1001, 2001, -3003, 3431, 0, -3431, 3003, -2001, 1001, -364, 91, -14, 1], 2],
+            16: [[1, -16, 120, -560, 1820, -4368, 8008, -11440, 12870, -11440, 8008, -4368, 1820, -560, 120, -16, 1], 1],
+            17: [[-1, 16, -120, 560, -1820, 4367, -8008, 11439, -12870, 0, 12870, -11439, 8008, -4367, 1820, -560, 120, -16, 1], 2],
+            18: [[1, -18, 153, -816, 3060, -8568, 18564, -31824, 43758, -48620, 43758, -31824, 18564, -8568, 3060, -816, 153, -18, 1], 1],
+            19: [[-1, 18, -153, 816, -3060, 8567, -18564, 31823, -43758, 48619, 0, -48619, 43758, -31823, 18564, -8567, 3060, -816, 153, -18, 1], 2],
+            20: [[1, -20, 190, -1140, 4845, -15504, 38760, -77520, 125970, -167960, 184756, -167960, 125970, -77520, 38760, -15504, 4845, -1140, 190, -20, 1], 1]
+        };
         
-        let factorial = 1;
-        for (let i = 1; i <= n; i++) {
-            factorial *= i;
+        if (n <= 20) {
+            return coefficients[n];
         }
         
-        let result = 0;
+        return this.generateBinomialCoefficients(n);
+    }
+    
+    generateBinomialCoefficients(n) {
+        const coeffs = [];
         for (let k = 0; k <= n; k++) {
             const sign = (k % 2 === 0) ? 1 : -1;
-            const comb = this.binomialCoefficient(n, k);
-            const xEval = x + (n - 2 * k) * h / 2;
-            result += sign * comb * func(xEval);
+            coeffs.push(sign * this.binomialCoefficient(n, k));
         }
         
-        return result / (Math.pow(h, n));
+        if (n % 2 === 1) {
+            const extended = [];
+            for (let i = 0; i < coeffs.length; i++) {
+                if (i === Math.floor(n / 2)) {
+                    extended.push(coeffs[i] / 2);
+                    extended.push(0);
+                    extended.push(-coeffs[i] / 2);
+                } else if (i < Math.floor(n / 2)) {
+                    extended.push(coeffs[i]);
+                } else if (i > Math.floor(n / 2)) {
+                    extended.push(coeffs[i]);
+                }
+            }
+            return [extended, 1];
+        }
+        
+        return [coeffs, 1];
     }
     
     binomialCoefficient(n, k) {
@@ -139,21 +190,178 @@ class TaylorSeriesVisualizer {
         return result;
     }
     
-    computeTaylorSeries(func, x0, x, order) {
+    computeNthDerivative(func, x, n, h) {
+        if (n === 0) {
+            try {
+                return func(x);
+            } catch (e) {
+                return NaN;
+            }
+        }
+        
+        const [coeffs, divisor] = this.getCentralDifferenceCoefficients(n);
+        const halfPoints = Math.floor(coeffs.length / 2);
+        
+        let sum = 0;
+        let validPoints = 0;
+        
+        for (let i = 0; i < coeffs.length; i++) {
+            const offset = (i - halfPoints) * h;
+            const xi = x + offset;
+            
+            try {
+                const val = func(xi);
+                if (isFinite(val)) {
+                    sum += coeffs[i] * val;
+                    validPoints++;
+                }
+            } catch (e) {
+                console.warn(`计算点 xi=${xi} 时出错:`, e);
+            }
+        }
+        
+        if (validPoints < coeffs.length) {
+            console.warn(`导数计算: 只有 ${validPoints}/${coeffs.length} 个有效点`);
+        }
+        
+        const hPower = Math.pow(h, n);
+        const result = sum / (divisor * hPower);
+        
+        return result;
+    }
+    
+    getOptimalStepSize(n) {
+        const eps = 1e-16;
+        const baseH = 0.01;
+        
+        if (n === 0) return 1;
+        
+        const theoreticalOptimal = Math.pow(eps, 1 / (n + 2));
+        const practicalH = Math.max(theoreticalOptimal * 1000, baseH / Math.pow(2, Math.max(0, n - 3)));
+        
+        return Math.min(Math.max(practicalH, 1e-5), 0.1);
+    }
+    
+    computeDerivativeWithValidation(func, x, n) {
+        const baseH = this.getOptimalStepSize(n);
+        
+        const results = [];
+        const hs = [];
+        
+        for (let i = 0; i < 3; i++) {
+            const h = baseH * Math.pow(2, i);
+            hs.push(h);
+            try {
+                const val = this.computeNthDerivative(func, x, n, h);
+                results.push(val);
+            } catch (e) {
+                results.push(NaN);
+            }
+        }
+        
+        const validResults = results.filter(r => isFinite(r) && !isNaN(r));
+        
+        if (validResults.length === 0) {
+            console.warn(`导数 ${n}: 所有计算结果无效，返回0`);
+            return 0;
+        }
+        
+        if (validResults.length >= 2) {
+            const h1 = hs[0];
+            const h2 = hs[1];
+            const r1 = results[0];
+            const r2 = results[1];
+            
+            if (isFinite(r1) && isFinite(r2) && h1 !== h2) {
+                const ratio = h2 / h1;
+                const p = 2;
+                const factor = Math.pow(ratio, p);
+                
+                if (factor !== 1) {
+                    const extrapolated = (factor * r2 - r1) / (factor - 1);
+                    if (isFinite(extrapolated)) {
+                        return extrapolated;
+                    }
+                }
+            }
+        }
+        
+        return validResults[validResults.length - 1];
+    }
+    
+    precomputeDerivatives(func, x0, maxOrder) {
+        const derivatives = [];
+        
+        for (let n = 0; n <= maxOrder; n++) {
+            let derivative;
+            
+            if (n === 0) {
+                try {
+                    derivative = func(x0);
+                } catch (e) {
+                    console.error('计算函数值失败:', e);
+                    derivative = 0;
+                }
+            } else {
+                derivative = this.computeDerivativeWithValidation(func, x0, n);
+            }
+            
+            if (!isFinite(derivative) || isNaN(derivative)) {
+                console.warn(`导数 ${n} 计算结果无效，使用备用方法`);
+                const h = this.getOptimalStepSize(n) * 5;
+                derivative = this.computeNthDerivative(func, x0, n, h);
+            }
+            
+            if (Math.abs(derivative) < 1e-6) {
+                derivative = 0;
+            }
+            
+            if (!isFinite(derivative) || Math.abs(derivative) > 1e10) {
+                console.warn(`导数 ${n} 数值异常，设置为0`);
+                derivative = 0;
+            }
+            
+            derivatives.push(derivative);
+        }
+        
+        console.log('预计算的导数:', derivatives);
+        
+        this.validateDerivatives(derivatives, func, x0);
+        
+        return derivatives;
+    }
+    
+    validateDerivatives(derivatives, func, x0) {
+        try {
+            const f0 = func(x0);
+            
+            if (Math.abs(f0 - 1) < 1e-6 || Math.abs(f0 + 1) < 1e-6) {
+                for (let n = 1; n < derivatives.length; n += 2) {
+                    if (Math.abs(derivatives[n]) > 1e-3) {
+                        console.log(`注意: 奇数阶导数 ${n} = ${derivatives[n]}，可能是三角函数`);
+                    }
+                }
+            }
+        } catch (e) {
+        }
+    }
+    
+    computeTaylorSeriesWithDerivatives(derivatives, x0, x, order) {
         let result = 0;
         let factorial = 1;
         const dx = x - x0;
         
-        for (let n = 0; n <= order; n++) {
+        for (let n = 0; n <= order && n < derivatives.length; n++) {
             if (n > 0) factorial *= n;
             
-            try {
-                const derivative = this.computeNumericalDerivative(func, x0, n);
-                if (!isNaN(derivative) && isFinite(derivative)) {
-                    result += (derivative * Math.pow(dx, n)) / factorial;
+            const derivative = derivatives[n];
+            
+            if (!isNaN(derivative) && isFinite(derivative)) {
+                const term = (derivative * Math.pow(dx, n)) / factorial;
+                
+                if (isFinite(term)) {
+                    result += term;
                 }
-            } catch (e) {
-                console.error('导数计算错误:', e);
             }
         }
         
@@ -173,6 +381,9 @@ class TaylorSeriesVisualizer {
             return null;
         }
         
+        console.log(`计算函数: ${funcStr}, 展开点: ${x0}, 阶数: ${order}`);
+        const derivatives = this.precomputeDerivatives(func, x0, order);
+        
         const points = [];
         const numPoints = 500;
         const step = (xMax - xMin) / numPoints;
@@ -181,7 +392,7 @@ class TaylorSeriesVisualizer {
             const x = xMin + i * step;
             try {
                 const yOriginal = func(x);
-                const yTaylor = this.computeTaylorSeries(func, x0, x, order);
+                const yTaylor = this.computeTaylorSeriesWithDerivatives(derivatives, x0, x, order);
                 
                 points.push({
                     x: x,
